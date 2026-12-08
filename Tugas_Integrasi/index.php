@@ -1,55 +1,79 @@
 
 <?php
 
-require_once __DIR__ . "/class/Database.php";
-require_once __DIR__ . "/class/Form.php";
-
 session_start();
+ob_start();
 
-// Mengambil URL
-$path = $_SERVER["PATH_INFO"] ?? "/user/index";
+require_once __DIR__ . "/config.php";
+require_once __DIR__ . "/class/auth.php";
 
-// Memecah URL menjadi bagian module dan halaman
+// Membaca URL
+$path = $_SERVER["PATH_INFO"] ?? "/artikel/index";
+
 $segments = array_values(
-    array_filter(
-        explode("/", trim($path, "/"))
-    )
+    array_filter(explode("/", trim($path, "/")))
 );
 
-$module = $segments[0] ?? "user";
+$module = $segments[0] ?? "artikel";
 $page = $segments[1] ?? "index";
 
-// Daftar halaman yang diizinkan
-$routes = [
-
-    "user/index" => __DIR__ . "/module/user/index.php",
-
-    "user/tambah" => __DIR__ . "/module/user/tambah.php",
-
-    "user/ubah" => __DIR__ . "/module/user/ubah.php"
-
-];
-
-// Menentukan route
 $routeKey = $module . "/" . $page;
 
-// Menampilkan template header
-include __DIR__ . "/template/header.php";
+// Daftar halaman
+$routes = [
+    "artikel/index" => __DIR__ . "/module/artikel/index.php",
+    "artikel/tambah" => __DIR__ . "/module/artikel/tambah.php",
+    "artikel/ubah" => __DIR__ . "/module/artikel/ubah.php",
+    "artikel/hapus" => __DIR__ . "/module/artikel/hapus.php",
 
-// Memeriksa route
-if (isset($routes[$routeKey])) {
+    "kategori/index" => __DIR__ . "/module/kategori/index.php",
+    "kategori/tambah" => __DIR__ . "/module/kategori/tambah.php",
+    "kategori/ubah" => __DIR__ . "/module/kategori/ubah.php",
+    "kategori/hapus" => __DIR__ . "/module/kategori/hapus.php",
 
-    require $routes[$routeKey];
+    "auth/register" => __DIR__ . "/module/auth/register.php",
+    "auth/login" => __DIR__ . "/module/auth/login.php",
+    "auth/logout" => __DIR__ . "/module/auth/logout.php",
 
-} else {
+    "dashboard/index" => __DIR__ . "/module/dashboard/index.php",
+    "admin/kelola" => __DIR__ . "/module/admin/kelola.php"
+];
 
-    http_response_code(404);
+// Halaman yang harus login terlebih dahulu
+$protectedRoutes = [
+    "artikel/tambah",
+    "artikel/ubah",
+    "artikel/hapus",
+    "kategori/tambah",
+    "kategori/ubah",
+    "kategori/hapus",
+    "dashboard/index",
+    "admin/kelola"
+];
 
-    echo "<h2>404 - Modul atau halaman tidak ditemukan</h2>";
-
+// Periksa login
+if (in_array($routeKey, $protectedRoutes)) {
+    if (!Auth::check()) {
+        header("Location: " . BASE_URL . "/auth/login");
+        exit;
+    }
 }
 
-// Menampilkan template footer
+// Periksa role Admin
+if ($routeKey === "admin/kelola") {
+    Auth::requireRole("admin");
+}
+
+// Tampilkan halaman
+include __DIR__ . "/template/header.php";
+
+if (isset($routes[$routeKey])) {
+    require $routes[$routeKey];
+} else {
+    http_response_code(404);
+    echo "<h2>404 - Halaman tidak ditemukan</h2>";
+}
+
 include __DIR__ . "/template/footer.php";
 
 ?>

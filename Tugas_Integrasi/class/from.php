@@ -1,17 +1,7 @@
-
 <?php
-
 class Form
 {
     private $fields = [];
-    private $action;
-    private $submit;
-
-    public function __construct($action = "", $submit = "Submit Form")
-    {
-        $this->action = $action;
-        $this->submit = $submit;
-    }
 
     public function addField($name, $label, $type = "text")
     {
@@ -22,39 +12,19 @@ class Form
         ];
     }
 
-    private function e($value)
+    public function displayForm()
     {
-        return htmlspecialchars(
-            (string)$value,
-            ENT_QUOTES,
-            "UTF-8"
-        );
-    }
-
-    public function displayForm($values = [])
-    {
-        echo '<form action="' . $this->e($this->action)
-            . '" method="POST">';
+        echo '<form method="POST">';
 
         foreach ($this->fields as $field) {
-
-            $name = $this->e($field["name"]);
-            $value = $values[$field["name"]] ?? "";
-
-            echo '<label>' . $this->e($field["label"]) . '</label>';
-
-            echo '<input type="' . $this->e($field["type"])
-                . '" name="' . $name
-                . '" value="' . $this->e($value)
-                . '" required>';
+            echo '<p>';
+            echo '<label>' . htmlspecialchars($field["label"]) . '</label><br>';
+            echo '<input type="' . htmlspecialchars($field["type"]) .
+                 '" name="' . htmlspecialchars($field["name"]) . '">';
+            echo '</p>';
         }
 
-        echo '<button type="submit" class="btn">'
-            . $this->e($this->submit)
-            . '</button>';
-
+        echo '<button type="submit">Simpan</button>';
         echo '</form>';
     }
 }
-
-?>
